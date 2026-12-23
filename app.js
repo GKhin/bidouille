@@ -158,9 +158,10 @@ const barre = (titre, extra = "") => `<div class="barre"><button class="retour">
 
 function quiEsTu() {
   const complet = monAvatar() && sauvegarde.pseudo;   // profil déjà fait : on peut revenir au menu sans rien changer
-  voir(`${complet ? barre("Qui es-tu ?") : "<h1>Qui es-tu ?</h1>"}
-    <div class="cartes">${Object.keys(COULEURS).map(j => `<button class="carte" data-moi="${j}" style="background:${COULEURS[j]}"><span class="gros" style="text-shadow:none">${j}</span><small>${j === "P" ? "Passeur" : "Joueur " + j}</small></button>`).join("")}</div>`);
-  if (complet) clic(".retour", accueil);
+  voir(`${complet ? barre("Change de poste") : "<h1>Qui es-tu ?</h1>"}
+    <div class="cartes">${Object.keys(COULEURS).map(j => `<button class="carte" data-moi="${j}" style="background:${COULEURS[j]}"><span class="gros" style="text-shadow:none">${j}</span><small>${j === "P" ? "Passeur" : "Joueur " + j}</small></button>`).join("")}</div>
+    ${complet ? '<p class="centre rotation">Tes étoiles sont gardées pour chaque poste.</p><div class="centre"><button class="retour" id="avatar">Changer d\'avatar ou de pseudo</button></div>' : ""}`);
+  if (complet) { clic(".barre .retour", accueil); clic("#avatar", profil); }
   clic("[data-moi]", el => {
     // Les étoiles valent pour un joueur : on range celles du joueur quitté et on reprend celles du nouveau.
     const nouveau = el.dataset.moi;
@@ -168,7 +169,7 @@ function quiEsTu() {
       sauvegarde.parcours[sauvegarde.moi] = sauvegarde.etoiles;
       sauvegarde.etoiles = sauvegarde.parcours[nouveau] || {};
     }
-    sauvegarde.moi = nouveau; ecrire(); profil();
+    sauvegarde.moi = nouveau; ecrire(); accueil();   // accueil renvoie vers le profil tant qu'il n'est pas fait
   });
 }
 
@@ -179,7 +180,7 @@ function profil() {
     <input id="pseudo" type="text" maxlength="12" placeholder="Ton pseudo" autocomplete="off" autocapitalize="words" value="${propre(sauvegarde.pseudo)}">
     <p class="centre rotation">Choisis un pseudo, pas ton vrai nom.</p>
     <button id="ok">C'est parti</button>`);
-  clic(".retour", quiEsTu);
+  clic(".barre .retour", quiEsTu);
   const pret = () => { app.querySelector("#ok").disabled = !choisi || !propre(app.querySelector("#pseudo").value).trim(); };
   clic("[data-avatar]", el => {
     choisi = el.dataset.avatar;
@@ -213,11 +214,13 @@ function accueil() {
     <button id="jouer">${prochain().titre === SCHEMAS[0].titre ? "Jouer" : "Continuer : " + prochain().titre}</button>
     <div class="cartes">
       ${Object.entries(SITUATIONS).map(([cle, s]) => `<button class="carte ${cle}" data-sit="${cle}"><span>${s.titre}</span><small>${s.sous}</small></button>`).join("")}
+      <button class="carte large" id="poste"><span>Changer de poste</span><small style="margin-left:10px">Tu joues ${sauvegarde.moi === "P" ? "passeur" : "joueur " + sauvegarde.moi}</small></button>
       <button class="carte large" id="succes">${medaille(true).replace("<svg", '<svg width="34" height="34"')}<span style="margin-left:10px">Succès ${sauvegarde.succes.length} / ${SUCCES.length}</span></button>
     </div>`);
   clic("[data-sit]", el => liste(el.dataset.sit));
   clic("#succes", ecranSucces);
   clic("#moi", quiEsTu);
+  clic("#poste", quiEsTu);
   clic("#jouer", () => ouvrir(prochain()));
 }
 
