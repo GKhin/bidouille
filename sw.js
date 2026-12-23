@@ -2,7 +2,7 @@
 // À chaque ouverture avec connexion, la dernière version est téléchargée en arrière-plan
 // et servira à l'ouverture suivante.
 const CACHE = "volley4x4";
-const FICHIERS = ["./", "index.html", "style.css", "schemas.js", "app.js", "manifest.webmanifest",
+const FICHIERS = ["./", "index.html", "style.css", "schemas.js", "equipe.js", "app.js", "manifest.webmanifest",
   "icone-180.png", "icone-192.png", "icone-512.png",
   ...Array.from({ length: 12 }, (_, k) => `avatars/${String(k + 1).padStart(2, "0")}.jpg`)];
 

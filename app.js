@@ -160,8 +160,10 @@ function quiEsTu() {
   const complet = monAvatar() && sauvegarde.pseudo;   // profil déjà fait : on peut revenir au menu sans rien changer
   voir(`${complet ? barre("Change de poste") : "<h1>Qui es-tu ?</h1>"}
     <div class="cartes">${Object.keys(COULEURS).map(j => `<button class="carte" data-moi="${j}" style="background:${COULEURS[j]}"><span class="gros" style="text-shadow:none">${j}</span><small>${j === "P" ? "Passeur" : "Joueur " + j}</small></button>`).join("")}</div>
+    <div class="centre"><button class="retour" id="coach">Coach</button></div>
     ${complet ? '<p class="centre rotation">Tes étoiles sont gardées pour chaque poste.</p><div class="centre"><button class="retour" id="avatar">Changer d\'avatar ou de pseudo</button></div>' : ""}`);
   if (complet) { clic(".barre .retour", accueil); clic("#avatar", profil); }
+  clic("#coach", porteCoach);
   clic("[data-moi]", el => {
     // Les étoiles valent pour un joueur : on range celles du joueur quitté et on reprend celles du nouveau.
     const nouveau = el.dataset.moi;
@@ -373,6 +375,153 @@ function ecranSucces() {
     return `<div class="succes${ok ? "" : " verrou"}">${medaille(ok)}<span>${x.titre}<small>${x.texte}</small></span></div>`;
   }).join(""));
   clic(".retour", accueil);
+}
+
+// ---------- Coach ----------
+// La coach modifie les schémas sur son appareil, puis les exporte ; une fois publiés
+// (fichier equipe.js), ils remplacent ceux de schemas.js chez tous les joueurs.
+const CLE_COACH = "bidouille-coach";
+const JOUEURS = ["P", "A", "B", "C"];
+const EQUIPE = window.EQUIPE || {};
+const copie = v => JSON.parse(JSON.stringify(v));
+const ORIGINE = Object.fromEntries(SCHEMAS.map(s => [s.id, copie(s.etapes)]));
+
+// Une phase lue dans une sauvegarde ou un fichier : on ne garde que ce qui a la bonne forme.
+const point = v => (Array.isArray(v) && v.length === 2 && v.every(Number.isFinite) ? [v[0], v[1]] : null);
+function etapeSure(e) {
+  if (!e || typeof e !== "object") return null;
+  const texte = t => (typeof t === "string" ? propre(t).slice(0, 300) : "");
+  const positions = {}, roles = {};
+  for (const j of JOUEURS) {
+    positions[j] = point((e.positions || {})[j]);
+    if (!positions[j]) return null;
+    roles[j] = texte((e.roles || {})[j]);
+  }
+  return { texte: texte(e.texte), question: texte(e.question), roles, positions, ballon: point(e.ballon),
+    attaque: ["gauche", "droite"].includes(e.attaque) ? e.attaque : null };
+}
+function schemasSurs(v) {
+  const surs = {};
+  for (const s of SCHEMAS) {
+    const m = v && typeof v === "object" && v[s.id];
+    if (!s.etapes.length || !m || !Array.isArray(m.etapes) || !m.etapes.length) continue;
+    const etapes = m.etapes.map(etapeSure);
+    if (etapes.every(Boolean)) surs[s.id] = { etapes };
+  }
+  return surs;
+}
+// Garde-fou contre les curieux, pas un coffre-fort : le code du jeu est public.
+function empreinte(t) {
+  let a = 0xdeadbeef, b = 0x41c6ce57;
+  for (const c of "bidouille:" + t) { const k = c.codePointAt(0); a = Math.imul(a ^ k, 2654435761); b = Math.imul(b ^ k, 1597334677); }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+  return [b, a].map(n => (n >>> 0).toString(16).padStart(8, "0")).join("");
+}
+
+const PUBLIES = schemasSurs(EQUIPE.schemas);
+const coach = (() => {
+  let lu = {};
+  try { lu = JSON.parse(localStorage.getItem(CLE_COACH) || "{}") || {}; } catch (e) { /* illisible : rien de modifié */ }
+  return { code: typeof lu.code === "string" ? lu.code : null, schemas: schemasSurs(lu.schemas) };
+})();
+const ecrireCoach = () => { try { localStorage.setItem(CLE_COACH, JSON.stringify(coach)); } catch (e) { sauvegardeEnPanne = true; } };
+// Ordre de priorité : ce que la coach a modifié ici, puis ce qui est publié pour l'équipe, puis schemas.js.
+function appliquer() {
+  for (const s of SCHEMAS) s.etapes = copie((coach.schemas[s.id] || PUBLIES[s.id] || { etapes: ORIGINE[s.id] }).etapes);
+}
+appliquer();
+
+let coachOuvert = false;
+function porteCoach() {
+  if (coachOuvert) return coachMenu();
+  const attendu = typeof EQUIPE.codeCoach === "string" ? EQUIPE.codeCoach : coach.code;
+  voir(`${barre("Coach")}
+    <p class="centre rotation">${attendu ? "Entre le code coach." : "Première fois : choisis ton code coach, 4 caractères au moins. Garde-le pour toi."}</p>
+    <input class="champ" id="code" type="password" maxlength="20" placeholder="Code coach" autocomplete="off">
+    <div class="bulle faux" id="refus" style="display:none">${attendu ? "Ce n'est pas le bon code." : "Il faut 4 caractères au moins."}</div>
+    <button id="ok">Entrer</button>`);
+  clic(".barre .retour", accueil);
+  clic("#ok", () => {
+    const saisi = app.querySelector("#code").value.trim();
+    if (attendu ? empreinte(saisi) !== attendu : saisi.length < 4) { app.querySelector("#refus").style.display = ""; return; }
+    if (!attendu) { coach.code = empreinte(saisi); ecrireCoach(); }
+    coachOuvert = true; coachMenu();
+  });
+}
+
+function coachMenu(message = "") {
+  voir(`${barre("Coach")}${message ? `<div class="bulle juste">${message}</div>` : ""}
+    <p class="centre rotation">Touche un schéma pour le modifier. Tes changements restent sur cet appareil : exporte-les pour les donner à l'équipe.</p>
+    ${SCHEMAS.filter(s => s.etapes.length).map(s => `<button class="ligne" data-id="${s.id}"><span>${s.titre}${s.id in coach.schemas ? '<span class="etiquette">modifié</span>' : ""}</span><small>${s.etapes.length} phase${s.etapes.length > 1 ? "s" : ""}</small></button>`).join("")}
+    <button id="export">Exporter pour l'équipe</button>`);
+  clic(".barre .retour", accueil);
+  clic("[data-id]", el => coachSchema(SCHEMAS.find(x => x.id === el.dataset.id)));
+  clic("#export", exporter);
+}
+
+function exporter() {
+  const donnees = { format: "bidouille-equipe-1", date: new Date().toISOString().slice(0, 10),
+    codeCoach: typeof EQUIPE.codeCoach === "string" ? EQUIPE.codeCoach : coach.code,
+    schemas: Object.assign({}, PUBLIES, coach.schemas) };
+  const fichier = new File([JSON.stringify(donnees)], "bidouille-schemas.txt", { type: "text/plain" });
+  if (navigator.canShare && navigator.canShare({ files: [fichier] }))
+    return navigator.share({ files: [fichier], title: "Schémas Bidouille" }).catch(() => {});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(fichier); a.download = fichier.name; a.click();
+}
+
+// Une phase à la fois : on choisit un joueur (ou le ballon), on touche le terrain, on écrit le rôle de chacun.
+function coachSchema(s, etapes = s.etapes.map(etapeSure), i = 0) {
+  const e = etapes[i];
+  let choisi = "P";
+  const ecarts = () => verifierReglement(s, i, e.positions).map(x => `<div class="alerte">Règlement : ${x}</div>`).join("");
+  voir(`${barre(s.titre)}
+    <div class="puces">${etapes.map((_, k) => `<button class="puce${k === i ? " choisi" : ""}" data-etape="${k}">Phase ${k + 1}</button>`).join("")}<button class="puce" id="plus" aria-label="Ajouter une phase">+</button></div>
+    <div id="ecarts">${ecarts()}</div>
+    ${terrain(e.positions, { ballon: e.ballon, attaque: e.attaque }).replace('class="terrain"', 'class="terrain jouable"')}
+    <p class="centre rotation">Choisis qui déplacer, puis touche le terrain.</p>
+    <div class="puces">${[...JOUEURS, "ballon"].map(j => `<button class="puce${j === choisi ? " choisi" : ""}" data-qui="${j}"${COULEURS[j] ? ` style="background:${COULEURS[j]}"` : ""}>${j === "ballon" ? "Ballon" : j}</button>`).join("")}</div>
+    <label class="champ">Attaque adverse<select id="attaque">${[["", "Aucune"], ["gauche", "À gauche"], ["droite", "À droite"]].map(([v, t]) => `<option value="${v}"${(e.attaque || "") === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>
+    <label class="champ">Ce qu'on explique aux joueurs<textarea id="texte" rows="3" maxlength="300">${e.texte}</textarea></label>
+    <label class="champ">La question du quiz<input id="question" maxlength="300" value="${e.question}"></label>
+    ${JOUEURS.map(j => `<label class="champ">Rôle de ${j}<input data-role="${j}" maxlength="300" value="${e.roles[j]}"></label>`).join("")}
+    <div class="actions"><button class="second" id="oter"${etapes.length < 2 ? " disabled" : ""}>Supprimer la phase</button><button id="garder">Enregistrer</button></div>
+    ${s.id in coach.schemas ? '<div class="centre"><button class="retour" id="origine">Annuler mes modifications</button></div>' : ""}`);
+  const svg = app.querySelector("svg");
+  // Les textes saisis sont repris avant de changer d'écran.
+  const capter = () => {
+    e.texte = propre(app.querySelector("#texte").value).trim();
+    e.question = propre(app.querySelector("#question").value).trim();
+    app.querySelectorAll("[data-role]").forEach(el => { e.roles[el.dataset.role] = propre(el.value).trim(); });
+  };
+  const arrondi = (v, min, max) => Math.round(Math.min(max, Math.max(min, v)) * 10) / 10;
+  svg.addEventListener("pointerdown", ev => {
+    const pt = new DOMPoint(ev.clientX, ev.clientY).matrixTransform(svg.getScreenCTM().inverse());
+    const x = arrondi(pt.x / 100, 0.3, 6.7);
+    if (choisi === "ballon") e.ballon = [x, arrondi(pt.y / 100, -0.4, 8.1)];
+    else e.positions[choisi] = [x, arrondi(pt.y / 100, 0.4, 8.1)];
+    deplacer(svg, e.positions, e.ballon, e.attaque);
+    app.querySelector("#ecarts").innerHTML = ecarts();
+  });
+  clic("[data-qui]", el => {
+    choisi = el.dataset.qui;
+    app.querySelectorAll("[data-qui]").forEach(b => b.classList.toggle("choisi", b === el));
+  });
+  app.querySelector("#attaque").addEventListener("change", ev => {
+    e.attaque = ev.target.value || null;
+    deplacer(svg, e.positions, e.ballon, e.attaque);
+  });
+  clic("[data-etape]", el => { capter(); coachSchema(s, etapes, +el.dataset.etape); });
+  clic("#plus", () => { capter(); etapes.push(copie(e)); coachSchema(s, etapes, etapes.length - 1); });
+  clic("#oter", () => { etapes.splice(i, 1); coachSchema(s, etapes, Math.max(0, i - 1)); });
+  clic("#garder", () => {
+    capter();
+    coach.schemas[s.id] = { etapes: copie(etapes) }; ecrireCoach(); appliquer();
+    coachMenu(`${s.titre} : enregistré.`);
+  });
+  clic("#origine", () => { delete coach.schemas[s.id]; ecrireCoach(); appliquer(); coachMenu(`${s.titre} : modifications annulées.`); });
+  clic(".barre .retour", () => coachMenu());
 }
 
 accueil();

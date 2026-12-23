@@ -105,3 +105,13 @@ button.second { background: var(--blanc); }
   border: 3px solid var(--encre); border-radius: 16px; padding: 12px; width: 100%; -webkit-user-select: text; user-select: text; }
 .moi { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px 3px 4px; }
 .moi img { width: 30px; height: 30px; border-radius: 50%; }
+
+/* Onglet Coach */
+.puces { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 10px 0; }
+.puce { padding: 8px 14px; font-size: 16px; background: var(--blanc); box-shadow: 0 3px 0 var(--encre); }
+.puce.choisi { outline: 4px solid #fff; outline-offset: 2px; }
+label.champ { display: block; font-size: 14px; font-weight: 800; margin: 10px 0; }
+label.champ input, label.champ textarea, label.champ select, input.champ { display: block; width: 100%; margin-top: 4px;
+  font: inherit; font-size: 16px; font-weight: 700; color: var(--encre); background: var(--blanc);
+  border: 3px solid var(--encre); border-radius: 12px; padding: 8px 10px; }
+input.champ { font-size: 20px; text-align: center; margin: 12px 0; }
