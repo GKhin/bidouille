@@ -1,0 +1,15 @@
+{
+  "name": "Volley 4x4",
+  "short_name": "Volley 4x4",
+  "lang": "fr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#141c4a",
+  "theme_color": "#1b2a6b",
+  "icons": [
+    { "src": "icone-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icone-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}
