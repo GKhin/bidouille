@@ -95,38 +95,14 @@ const eclairIcone = `<svg viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6
 
 const vers = ([x, y]) => `transform:translate(${x * 100}px,${y * 100}px)`;
 
-// Avatars : des personnages dessinés, au choix de l'enfant. Aucune photo.
-const AVATARS = [
-  { id: "renard", fond: "#ffe2c4", tete: "#ff8a3c", oreilles: "pointues" },
-  { id: "panda", fond: "#d7f5e3", tete: "#ffffff", oreilles: "rondes", teinte: "#0b1030" },
-  { id: "chat", fond: "#e3dcff", tete: "#8d7bff", oreilles: "pointues" },
-  { id: "ours", fond: "#fff0b8", tete: "#b9783f", oreilles: "rondes" },
-  { id: "lapin", fond: "#ffe0f0", tete: "#ffffff", oreilles: "longues" },
-  { id: "robot", fond: "#ffd3d9", tete: "#9fb3c8", oreilles: "antennes" },
-  { id: "dragon", fond: "#fff3b0", tete: "#ff5468", oreilles: "cornes", teinte: "#ffc928" },
-  { id: "grenouille", fond: "#d9f7ff", tete: "#37d67a", oreilles: "rondes" },
-  { id: "loup", fond: "#dfe6f5", tete: "#7d8aa8", oreilles: "pointues" },
-  { id: "extraterrestre", fond: "#e8ffd9", tete: "#5ec8ff", oreilles: "antennes" },
-  { id: "souris", fond: "#f3e8ff", tete: "#c9cde0", oreilles: "rondes", teinte: "#ff9fc0" },
-  { id: "diablotin", fond: "#ffe9a8", tete: "#8d7bff", oreilles: "cornes", teinte: "#ff5468" }
-];
-const OREILLES = {
-  pointues: `<path d="M-25 -6 L-22 -33 L-5 -19 Z M25 -6 L22 -33 L5 -19 Z"/>`,
-  rondes: `<circle cx="-19" cy="-17" r="10"/><circle cx="19" cy="-17" r="10"/>`,
-  longues: `<ellipse cx="-10" cy="-24" rx="6" ry="13"/><ellipse cx="10" cy="-24" rx="6" ry="13"/>`,
-  antennes: `<path d="M-9 -16 V-29 M9 -16 V-29" fill="none"/><circle cx="-9" cy="-30" r="4"/><circle cx="9" cy="-30" r="4"/>`,
-  cornes: `<path d="M-19 -10 L-24 -31 L-7 -18 Z M19 -10 L24 -31 L7 -18 Z"/>`
-};
-// Dessin centré sur (0, 0), dans un rond de rayon 36.
-function dessinAvatar(a) {
-  return `<circle r="37" fill="${a.fond}"/>
-    <g fill="${a.teinte || a.tete}" stroke="#0b1030" stroke-width="3" stroke-linejoin="round">${OREILLES[a.oreilles]}</g>
-    <circle cy="5" r="22" fill="${a.tete}" stroke="#0b1030" stroke-width="3"/>
-    <circle cx="-8" cy="1" r="3.2" fill="#0b1030"/><circle cx="8" cy="1" r="3.2" fill="#0b1030"/>
-    <path d="M-7 12 Q0 18 7 12" fill="none" stroke="#0b1030" stroke-width="3" stroke-linecap="round"/>`;
-}
+// Avatars : douze personnages dessinés, au choix de l'enfant. Aucune photo.
+const AVATARS = ["renard", "couettes bleues", "robot", "rouquin", "requin", "casquette", "dragon", "ninja",
+  "astronaute", "panda", "casque audio", "chat pirate"].map((nom, k) => ({ id: String(k + 1).padStart(2, "0"), nom }));
+// La variante en un seul fichier (construire.py) range les images dans AVATARS_INTEGRES.
+const imageAvatar = a => (window.AVATARS_INTEGRES || {})[a.id] || `avatars/${a.id}.jpg`;
+const dessinAvatar = a => `<image href="${imageAvatar(a)}" x="-37" y="-37" width="74" height="74" preserveAspectRatio="xMidYMid slice"/>`;
 const monAvatar = () => AVATARS.find(a => a.id === sauvegarde.avatar);
-const vignette = a => `<svg viewBox="-37 -37 74 74">${dessinAvatar(a)}</svg>`;
+const vignette = a => `<img src="${imageAvatar(a)}" alt="${a.nom}">`;
 const propre = t => t.replace(/[<>&"]/g, "");
 
 function joueur(n, pos, moi, cache) {
@@ -197,7 +173,7 @@ function quiEsTu() {
 function profil() {
   let choisi = monAvatar() ? sauvegarde.avatar : null;
   voir(`<h1>Ton avatar</h1>
-    <div class="avatars">${AVATARS.map(a => `<button class="avatar${a.id === choisi ? " choisi" : ""}" data-avatar="${a.id}" aria-label="${a.id}">${vignette(a)}</button>`).join("")}</div>
+    <div class="avatars">${AVATARS.map(a => `<button class="avatar${a.id === choisi ? " choisi" : ""}" data-avatar="${a.id}" aria-label="${a.nom}">${vignette(a)}</button>`).join("")}</div>
     <input id="pseudo" type="text" maxlength="12" placeholder="Ton pseudo" autocomplete="off" autocapitalize="words" value="${propre(sauvegarde.pseudo)}">
     <p class="centre rotation">Choisis un pseudo, pas ton vrai nom.</p>
     <button id="ok">C'est parti</button>`);

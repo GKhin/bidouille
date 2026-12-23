@@ -99,9 +99,9 @@ button.second { background: var(--blanc); }
 .rotation { font-size: 13px; opacity: .85; }
 .avatars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .avatar { padding: 4px; border-radius: 50%; background: var(--blanc); aspect-ratio: 1; box-shadow: 0 3px 0 var(--encre); }
-.avatar svg { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.avatar img { display: block; width: 100%; height: 100%; border-radius: 50%; }
 .avatar.choisi { background: var(--jaune); outline: 4px solid var(--jaune); outline-offset: 2px; }
 #pseudo { font: inherit; font-size: 20px; font-weight: 900; text-align: center; color: var(--encre); background: var(--blanc);
   border: 3px solid var(--encre); border-radius: 16px; padding: 12px; width: 100%; -webkit-user-select: text; user-select: text; }
 .moi { display: inline-flex; align-items: center; gap: 6px; padding: 3px 12px 3px 4px; }
-.moi svg { width: 30px; height: 30px; border-radius: 50%; }
+.moi img { width: 30px; height: 30px; border-radius: 50%; }

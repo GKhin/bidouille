@@ -3,7 +3,8 @@
 // et servira à l'ouverture suivante.
 const CACHE = "volley4x4";
 const FICHIERS = ["./", "index.html", "style.css", "schemas.js", "app.js", "manifest.webmanifest",
-  "icone-180.png", "icone-192.png", "icone-512.png"];
+  "icone-180.png", "icone-192.png", "icone-512.png",
+  ...Array.from({ length: 12 }, (_, k) => `avatars/${String(k + 1).padStart(2, "0")}.jpg`)];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FICHIERS)).then(() => self.skipWaiting()));
