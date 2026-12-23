@@ -157,8 +157,10 @@ function clic(sel, fn) { app.querySelectorAll(sel).forEach(el => el.addEventList
 const barre = (titre, extra = "") => `<div class="barre"><button class="retour">Retour</button><h2>${titre}</h2>${extra}</div>`;
 
 function quiEsTu() {
-  voir(`<h1>Qui es-tu ?</h1>
+  const complet = monAvatar() && sauvegarde.pseudo;   // profil déjà fait : on peut revenir au menu sans rien changer
+  voir(`${complet ? barre("Qui es-tu ?") : "<h1>Qui es-tu ?</h1>"}
     <div class="cartes">${Object.keys(COULEURS).map(j => `<button class="carte" data-moi="${j}" style="background:${COULEURS[j]}"><span class="gros" style="text-shadow:none">${j}</span><small>${j === "P" ? "Passeur" : "Joueur " + j}</small></button>`).join("")}</div>`);
+  if (complet) clic(".retour", accueil);
   clic("[data-moi]", el => {
     // Les étoiles valent pour un joueur : on range celles du joueur quitté et on reprend celles du nouveau.
     const nouveau = el.dataset.moi;
@@ -172,11 +174,12 @@ function quiEsTu() {
 
 function profil() {
   let choisi = monAvatar() ? sauvegarde.avatar : null;
-  voir(`<h1>Ton avatar</h1>
+  voir(`${barre("Ton avatar")}
     <div class="avatars">${AVATARS.map(a => `<button class="avatar${a.id === choisi ? " choisi" : ""}" data-avatar="${a.id}" aria-label="${a.nom}">${vignette(a)}</button>`).join("")}</div>
     <input id="pseudo" type="text" maxlength="12" placeholder="Ton pseudo" autocomplete="off" autocapitalize="words" value="${propre(sauvegarde.pseudo)}">
     <p class="centre rotation">Choisis un pseudo, pas ton vrai nom.</p>
     <button id="ok">C'est parti</button>`);
+  clic(".retour", quiEsTu);
   const pret = () => { app.querySelector("#ok").disabled = !choisi || !propre(app.querySelector("#pseudo").value).trim(); };
   clic("[data-avatar]", el => {
     choisi = el.dataset.avatar;
