@@ -199,7 +199,8 @@ const prochain = () => SCHEMAS.find(s => !(s.id in sauvegarde.etoiles)) || SCHEM
 function accueil() {
   if (!sauvegarde.moi) return quiEsTu();
   if (!monAvatar() || !sauvegarde.pseudo) return profil();
-  voir(`<h1>Volley 4x4</h1>
+  voir(`<h1>Bidouille</h1>
+    <p class="centre rotation">Volley 4 contre 4</p>
     ${sauvegardeEnPanne ? '<div class="alerte">Cet appareil refuse de garder ta progression : elle sera perdue en fermant le jeu.</div>' : ""}
     <div class="compteurs">
       <span class="compteur">${etoile(true)}${totalEtoiles()}</span>
